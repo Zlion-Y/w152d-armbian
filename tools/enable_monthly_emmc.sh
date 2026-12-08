@@ -9,7 +9,7 @@ fi
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 input=$(realpath -- "$1")
 output=$(realpath -m -- "$2")
-work=$(mktemp -d)
+work=$(mktemp -d "${TMPDIR:-/var/tmp}/w152d-emmc.XXXXXXXX")
 boot=$work/boot
 root=$work/root
 loop=
@@ -21,6 +21,7 @@ cleanup() {
     rm -f -- "$output.partial"
 }
 trap cleanup EXIT
+trap 'echo "W152D image check failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 
 mkdir "$boot" "$root"
 pigz -dc -- "$input" | dd of="$work/image" bs=4M iflag=fullblock conv=sparse status=none
@@ -46,7 +47,7 @@ fdtget "$dtb" / compatible | grep -qw amlogic,gxlx4-s905l4-w150d
 emmc_node=$(fdtget "$dtb" /aliases mmc0)
 [[ $emmc_node == /soc/mmc@fe08c000 ]]
 [[ $(fdtget -t u "$dtb" "$emmc_node" bus-width) == 8 ]]
-[[ $(fdtget "$dtb" "$emmc_node" status) == okay ]]
+[[ $(fdtget -d okay "$dtb" "$emmc_node" status) =~ ^(ok|okay)$ ]]
 
 patch --batch --forward --fuzz=0 --no-backup-if-mismatch \
     "$installer" "$repo/contrib/ophub/w152d-emmc-install.patch"
