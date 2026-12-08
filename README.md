@@ -15,23 +15,7 @@
 ## 2. 校验并写入 U 盘
 
 1. 从同一个 Release 下载所选的 `.img.gz` 和 `SHA256SUMS`。每批月度发布还带有独立内核归档，写盘用的是 `.img.gz`。
-2. 在下载目录校验镜像。Linux 从校验表里找出镜像那一行。若下载了同批全部附件，也可以运行 `sha256sum -c SHA256SUMS`。
-
-   ```sh
-   image='替换为下载的实际文件名.img.gz'
-   sha256sum -- "$image"
-   awk -v name="$image" '$2 == name { print }' SHA256SUMS
-   ```
-
-   Windows PowerShell 运行下列命令。换成实际文件名并逐位比较两条输出的 64 位 SHA-256。若校验表中找不到对应项或哈希不同，重新下载。
-
-   ```powershell
-   $image = '替换为下载的实际文件名.img.gz'
-   (Get-FileHash -LiteralPath $image -Algorithm SHA256).Hash.ToLowerInvariant()
-   Get-Content .\SHA256SUMS | Where-Object { $_.EndsWith("  $image") }
-   ```
-
-3. 解压 `.img.gz` 得到 `.img`。在 balenaEtcher 中选择 `.img`，按容量和设备名核对目标，确认可以清空这只 U 盘后再刷写。等待验证完成并安全弹出。Windows 如果提示格式化 Linux 分区，选择取消。[balenaEtcher](https://etcher.balena.io/)
+2. 解压 `.img.gz` 得到 `.img`。在 balenaEtcher 中选择 `.img`，按容量和设备名核对目标，确认可以清空这只 U 盘后再刷写。等待验证完成并安全弹出。Windows 如果提示格式化 Linux 分区，选择取消。[balenaEtcher](https://etcher.balena.io/)
 
 ## 3. 从原厂 U-Boot 启动
 
@@ -41,7 +25,7 @@
 printenv bootcmd
 ```
 
-按 #3770 的顺序执行下面两行。第一行**整行粘贴**到 U-Boot，然后执行 `saveenv` 一次性保存 USB 优先设置。[原帖 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
+第一行**整行粘贴**到 U-Boot，然后执行 `saveenv` 一次性保存 USB 优先设置，首次执行可能会报错，不用管，重复执行一遍即可。
 
 ```text
 setenv bootcmd 'gpio set GPIOAO_11; gpio set GPIOC_2; gpio set GPIOC_3; gpio set GPIOC_4; gpio clear GPIOH_6; setenv w152d_bootargs "${bootargs}"; run recovery_from_udisk; setenv bootargs "${w152d_bootargs}"; setenv w152d_bootargs; run common_dtb_load; run storeboot'
@@ -62,7 +46,7 @@ saveenv
 
 ## 4. 首次登录与启动验收
 
-1. 在 HDMI 或 TTL 控制台等待 Armbian 首次登录。ophub 月度 Server 镜像的默认账号为 `root`，初始密码为 `1234`。首次登录按提示立即更换密码、创建日常账号，并等待初始化和扩容结束。[ophub 构建与默认账号](https://github.com/ophub/amlogic-s9xxx-armbian)
+1. 在 HDMI 或 TTL 控制台等待 Armbian 首次登录。ophub 月度 Server 镜像的默认账号为 `root`，初始密码为 `1234`。首次登录按提示立即更换密码、创建日常账号，并等待初始化和扩容结束。
 2. 执行 `ip -br -4 addr` 查看有线 DHCP 地址。用 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` 在盒子控制台读取主机指纹，再从电脑运行 `ssh 用户名@盒子IP`，核对指纹后连接。
 3. 在盒子上检查系统、内核、挂载、扩容和故障服务。
 
