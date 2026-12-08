@@ -27,16 +27,9 @@ Get-Content .\SHA256SUMS
 
 ## 2. 从 U 盘启动
 
-盒子断电时接好 HDMI、键盘和网线，只插这一只 USB 存储设备。第一次试用优先使用 USB3 口。已经配置为 USB 优先的盒子可直接上电。
+仍用原厂启动顺序的盒子，先通过 TTL 串口按教程备份 `bootcmd`，一次执行 `setenv` 和 `saveenv`。串口设为 921600、8N1、无流控。[一次性配置 USB 优先](USB_BOOT_AND_RECOVERY.md#一次性配置-usb-优先)
 
-仍用原厂启动顺序时，通过 TTL 串口连接。串口使用 `921600` 波特率、8N1、无流控。先确认板上的串口焊盘与逻辑电平，接 GND，并交叉连接 TX/RX。盒子用自己的电源供电。上电时中断 U-Boot 倒计时，在原厂 U-Boot 输入：
-
-```text
-gpio set GPIOAO_11
-run recovery_from_udisk
-```
-
-这两条命令用于本次临时启动。若希望以后自动启动，先按[USB 优先与恢复教程](USB_BOOT_AND_RECOVERY.md#一次性配置-usb-优先)备份原 `bootcmd` 并验证插盘和拔盘两条路径，再保存环境。
+保存后接好 HDMI、键盘和网线，只插写好的 U 盘并重启。第一次使用优先插 USB3 口。已经配置为 USB 优先的盒子可以直接插盘上电。
 
 ## 3. 完成首次登录和连接 SSH
 
@@ -73,7 +66,7 @@ v0.4.3 使用 `6.12.119-ophub`。只插一只启动盘时，常见结果为 `/de
 | 电视无画面或比例异常 | 先选对 HDMI 输入，接好电视再冷启动，让原厂 U-Boot 读取 EDID。通过网线或串口确认系统是否已启动，记录电视型号、信号分辨率和 `w152d.hdmi_handoff`。 |
 | HDMI 无声 | HDMI 音频当前不可用。可通过 `cat /proc/asound/cards` 查看本机声卡。 |
 | SSH 连不上 | 先在本地控制台确认首次设置已完成、`eth0` 已取得 IP，再检查 `systemctl status ssh --no-pager`。 |
-| 要回到设备原系统 | 在 Armbian 执行 `sudo poweroff`，关机后拔出 U 盘再上电。若曾修改启动顺序，可通过串口恢复已记录的原 `bootcmd`。[恢复步骤](USB_BOOT_AND_RECOVERY.md#一次性配置-usb-优先) |
+| 要回到设备原系统 | 在 Armbian 执行 `sudo poweroff`，关机后拔出 U 盘再上电。若曾修改启动顺序，可通过串口恢复已记录的原 `bootcmd`。[恢复步骤](USB_BOOT_AND_RECOVERY.md#回到设备自带启动路径) |
 
 发布版的 HDMI 和 GPU 使用与内核匹配的外置模块。更换内核时需要同时准备匹配模块和设备树，并保留原启动入口。[6.12.119 升级试验](GPU_AND_HDMI.md#612119-ophub-跨版本升级试验)
 

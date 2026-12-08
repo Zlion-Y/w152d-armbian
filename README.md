@@ -35,18 +35,17 @@
 
 ## 3. 从原厂 U-Boot 启动
 
-盒子断电时接上 HDMI 和网线，插入刚写好的 U 盘。上电后在 TTL 串口按 **Ctrl+Z** 中断倒计时，看到 `gxlx4_bt203#`。本教程的环境变量适用于已验证的原厂 U-Boot 2019.01。先记录完整的 `bootcmd`，保存到电脑。确认其余三个启动变量存在。
+盒子断电时接上 HDMI 和网线。上电后在 TTL 串口按 **Ctrl+Z** 中断倒计时，看到 `gxlx4_bt203#`。在已验证的原厂 U-Boot 2019.01 上，先把原始 `bootcmd` 的完整输出保存到电脑，供恢复使用。
 
 ```text
-printenv bootcmd recovery_from_udisk common_dtb_load storeboot
-help saveenv
+printenv bootcmd
 ```
 
-先验证插盘启动。把第一条命令**整行粘贴**到 U-Boot，再执行第二条。这一步只在当前 U-Boot 会话里试运行。
+按 #3770 的顺序执行下面两行。第一行**整行粘贴**到 U-Boot，然后执行 `saveenv` 一次性保存 USB 优先设置。[原帖 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
 
 ```text
 setenv bootcmd 'gpio set GPIOAO_11; gpio set GPIOC_2; gpio set GPIOC_3; gpio set GPIOC_4; gpio clear GPIOH_6; setenv w152d_bootargs "${bootargs}"; run recovery_from_udisk; setenv bootargs "${w152d_bootargs}"; setenv w152d_bootargs; run common_dtb_load; run storeboot'
-run bootcmd
+saveenv
 ```
 
 | 参数或命令 | 作用 |
@@ -54,12 +53,12 @@ run bootcmd
 | `GPIOAO_11` | 打开 USB3 外部供电。 |
 | `GPIOC_2`、`GPIOC_3`、`GPIOC_4`、`GPIOH_6` | 使能三个 USB2 口的供电与板载 Hub，先供电再扫描。 |
 | `recovery_from_udisk` | 调用原厂 USB 启动入口，加载 U 盘 FAT 引导分区的脚本。 |
-| `w152d_bootargs` | 临时保存原启动参数。USB 路径返回后恢复 `bootargs`，再清除这个临时变量。 |
+| `w152d_bootargs` | 启动命令保存原参数，USB 入口返回后恢复 `bootargs` 并清除该变量。 |
 | `common_dtb_load`、`storeboot` | 重新载入内置设备树并继续原厂启动。 |
 
-如需**永久 USB 优先**，先在 Armbian 关机，拔盘后再次进入 U-Boot，重输同一条 `setenv` 和 `run bootcmd`，验证能回到原系统。插盘和拔盘两条路径都通过后，再次进入 U-Boot，重输 `setenv`，用 `printenv bootcmd` 核对并执行 `saveenv`。等待串口报告保存成功再断电。此后插盘先启动 Armbian，拔盘回到原启动路径。
+等串口报告保存成功，再插上刷好的 U 盘并重启。插盘会优先启动 Armbian，关机拔盘后会回到原厂启动路径。
 
-`saveenv` 会写入持久 U-Boot 环境。要恢复，进 U-Boot 执行 `setenv bootcmd '备份的完整原值'`，替换引号内内容后执行 `saveenv`。仅试用时省略保存步骤。安装到 eMMC 会改写内置存储，应单独进行并先备份。[USB 启动与恢复](docs/USB_BOOT_AND_RECOVERY.md) · [独立版 eMMC 安装](docs/EMMC_INSTALL.md)
+要恢复，进 U-Boot 执行 `setenv bootcmd '备份的完整原值'`，替换引号内的内容后执行 `saveenv`。[USB 启动与恢复](docs/USB_BOOT_AND_RECOVERY.md) · [独立版 eMMC 安装](docs/EMMC_INSTALL.md)
 
 ## 4. 首次登录与启动验收
 
