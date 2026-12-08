@@ -1,6 +1,6 @@
 # 第三方组件来源
 
-月度发布直接转存 ophub 为 W152D 提供的 Armbian USB 镜像和 stable 6.12.y 内核包，并随附本仓库已验证的 v0.4.2 eMMC 镜像。每批 `sources.json` 记录具体发行版、上游 URL 和附件哈希。SC2355 固件随上游镜像打包，来源为 ophub 的 W152D 固件目录。[发布流程](../releases/README.md) · [SC2355 固件目录](https://github.com/ophub/firmware/tree/main/firmware/uwe5622_sc3255)
+月度发布使用 ophub 的 W152D Armbian 镜像和 stable 6.12.y 内核包。镜像加入本仓库的 eMMC 安装改动。每批 `sources.json` 记录具体发行版、上游 URL 和打包前后的附件哈希。SC2355 固件沿用上游镜像，来源为 ophub 的 W152D 固件目录。[发布流程](../releases/README.md) · [SC2355 固件目录](https://github.com/ophub/firmware/tree/main/firmware/uwe5622_sc3255)
 
 下列来源用于独立版镜像、预览版和本地复现。
 

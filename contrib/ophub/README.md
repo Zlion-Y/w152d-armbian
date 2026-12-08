@@ -12,11 +12,11 @@
 
 ## USB 板型
 
-在 ophub 板型表中，`701`（`ZTE-W152D`）对应构建名 `w152d`，内核分支为 stable 6.12.y。月度发布选取这个板型的成品镜像。镜像用 U-Boot 的 `aml_autoscript` 入口与 `uEnv.txt`，启动后按 UUID 挂载根分区并由 Armbian 扩容。原帖记录了 USB3 和三个 USB2 外口冷启动、拔盘回 Android、百兆有线、SC2355 与显示等实测结果。[板型与验收 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
+在 ophub 板型表中，`701`（`ZTE-W152D`）对应构建名 `w152d`，内核分支为 stable 6.12.y。月度发布选取这个板型的成品镜像，并沿用镜像自己的编号。镜像用 U-Boot 的 `aml_autoscript` 入口与 `uEnv.txt`，启动后按 UUID 挂载根分区并由 Armbian 扩容。原帖记录了 USB3 和三个 USB2 外口冷启动、拔盘回 Android、百兆有线、SC2355 与显示等实测结果。[板型与验收 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
 
 ## eMMC 安装
 
-上游内核已包含 eMMC DTB 与 HS200 支持。标准 `armbian-install` 所需的 W152D 分区布局和原厂 U-Boot 安装入口曾在 #3798 提交，PR 已关闭且未合并。月度发布随附独立版 v0.4.2 安装镜像，安装器菜单为 `602`。写入会覆盖原厂 Android 和用户数据。[上游 #3798](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3798) · [独立版安装与验收](../../docs/EMMC_INSTALL.md)
+上游内核已包含 eMMC DTB 与 HS200 支持。标准 `armbian-install` 所需的 W152D 分区布局和原厂 U-Boot 安装入口曾在 #3798 提交，PR 已关闭且未合并。月度构建把 [安装器补丁](w152d-emmc-install.patch) 和 [原厂 U-Boot eMMC 脚本](w152d-boot-emmc.cmd) 加进两个上游镜像，制作 `_usb-emmc.img.gz`。该实现基于 #3798 的分区布局和 eMMC 脚本，写入时要求 W152D、从 USB 启动、唯一的内置 eMMC 和目标确认。[上游 #3798](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3798) · [安装与验收](../../docs/EMMC_INSTALL.md)
 
 ## 本地适配文件
 

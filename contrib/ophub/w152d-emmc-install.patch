@@ -1,0 +1,137 @@
+--- armbian-install
++++ armbian-install
+@@ -169,12 +169,13 @@
+         error_msg "System is already installed to eMMC!"
+     fi
+ 
+-    # Find emmc disk, first find emmc containing boot0 partition
+-    install_emmc="$(lsblk -l -o NAME | grep -oE '(mmcblk[0-9]?boot0)' | sed "s/boot0//g")"
+-    # Find emmc disk, find emmc that does not contain the boot0 partition
+-    [[ -z "${install_emmc}" ]] && install_emmc="$(lsblk -l -o NAME | grep -oE '(mmcblk[0-9]?)' | grep -vE ^${root_devname} | sort -u)"
+-    # Check if emmc exists
+-    [[ -z "${install_emmc}" ]] && error_msg "No internal eMMC storage found on this device!"
++    # W152D: require exactly one physical eMMC with a hardware boot partition.
++    local candidates=(/sys/class/block/mmcblk[0-9]*boot0)
++    [[ ${#candidates[@]} == 1 && -e "${candidates[0]}" ]] ||
++        error_msg "Expected exactly one internal eMMC."
++    install_emmc=${candidates[0]##*/}
++    install_emmc=${install_emmc%boot0}
++    [[ -b "/dev/${install_emmc}" ]] || error_msg "Internal eMMC block device is missing."
+     # Location of eMMC
+     DEV_EMMC="/dev/${install_emmc}"
+     echo -e "${INFO} Detected eMMC device: [ ${DEV_EMMC} ]"
+@@ -271,10 +272,12 @@
+     echo -e "${INFO} UBOOT_OVERLOAD: [ ${UBOOT_OVERLOAD} ]"
+     echo -e "${INFO} NEED_OVERLOAD: [ ${NEED_OVERLOAD} ]"
+ 
+-    # Check DTB file
+-    [[ -n "${FDTFILE}" && -f "/boot/dtb/amlogic/${FDTFILE}" ]] || error_msg "DTB file [ ${FDTFILE} ] not found. Installation aborted!"
+-    # Check UBOOT_OVERLOAD file
+-    [[ -n "${UBOOT_OVERLOAD}" && -f "/boot/${UBOOT_OVERLOAD}" ]] || error_msg "U-Boot overload file [ ${UBOOT_OVERLOAD} ] not found. Installation aborted!"
++    [[ "${MODEL_NAME}" == ZTE-W152D && "${FDTFILE}" == meson-gxlx4-w152d-emmc.dtb ]] ||
++        error_msg "Select the ZTE-W152D entry shown in the menu."
++    [[ -s "/boot/dtb/amlogic/${FDTFILE}" ]] || error_msg "W152D eMMC DTB is missing."
++    [[ -s /boot/boot-emmc.scr ]] || error_msg "W152D eMMC boot script is missing."
++    default_ampart=no
++    auto_mainline_uboot=no
+ }
+ 
+ # Select the root filesystem type
+@@ -299,6 +302,7 @@
+         uenv_mount_string="UUID=${ROOTFS_UUID} rootflags=data=writeback rw rootfstype=ext4"
+         fstab_mount_string="defaults,noatime,nodiratime,commit=600,errors=remount-ro"
+     fi
++    [[ ${file_system_type} == ext4 ]] || error_msg "W152D eMMC installation requires ext4."
+     echo -e "${INFO} Input Type ID: [ ${filetype} ]"
+     echo -e "${INFO} Selected filesystem type: [ ${file_system_type} ]"
+ }
+@@ -408,6 +412,10 @@
+         BLANK1="108" # CM311-1a-YST: Must skip [ 108 MiB ]
+         BOOT="512"   # A total of [ 1024 MiB ] can be used in this block, gave up [ 1024-512=512 MiB ]
+         BLANK2="778" # Rootfs partition could be set after [ 1398 MiB ] of the total disk, Multi-backward offset 100 MiB, [ 1398-108-512=778 MiB ]
++    elif [[ "${MODEL_NAME}" == ZTE-W152D ]]; then
++        BLANK1=108 # Vendor cache window starts at 108 MiB.
++        BOOT=301   # The installer ends the FAT partition at 108 + 301 - 1 = 408 MiB.
++        BLANK2=871 # Root starts at 108 + 301 + 871 = 1280 MiB.
+     elif [[ "${AMLOGIC_SOC}" == "s905l3b" ]]; then
+         BLANK1="128" # https://github.com/janko888/MBH-M30xA
+         BOOT="512"   # M302A/M304A, Compatible with Android 4 and Android 9 firmware
+@@ -432,8 +440,9 @@
+ 
+     # Format emmc disk
+     echo -e "${INFO} Creating MBR partition table and partitions."
+-    parted -s "${DEV_EMMC}" mklabel msdos
+-    parted -s "${DEV_EMMC}" mkpart primary fat32 $((BLANK1))MiB $((BLANK1 + BOOT - 1))MiB
++    parted -s "${DEV_EMMC}" mklabel msdos || error_msg "Failed to write MBR."
++    parted -s "${DEV_EMMC}" mkpart primary fat32 $((BLANK1))MiB $((BLANK1 + BOOT - 1))MiB ||
++        error_msg "Failed to create the FAT32 boot partition."
+     parted -s "${DEV_EMMC}" mkpart primary ${file_system_type} $((BLANK1 + BOOT + BLANK2))MiB 100%
+     [[ "${?}" -eq "0" ]] || error_msg "Failed to create eMMC partition using [ parted ]."
+ 
+@@ -476,7 +485,7 @@
+     [[ "${?}" -eq "0" ]] || error_msg "Failed to mount BOOTFS partition."
+ 
+     echo -e "${INFO} Copying BOOTFS partition data..."
+-    cp -rf /boot/* ${DIR_INSTALL}
++    cp -rf /boot/* "${DIR_INSTALL}" || error_msg "Failed to copy boot files."
+     # Remove useless files
+     rm -rf ${DIR_INSTALL}/'System Volume Information'
+     rm -f ${DIR_INSTALL}/s9*
+@@ -504,6 +513,15 @@
+         sed -i "s|root=.*console=ttyAML0|root=${uenv_mount_string} console=ttyAML0|g" ${boot_extlinux_file}
+         sed -i "s|meson.*.dtb|${FDTFILE}|g" ${boot_extlinux_file}
+     }
++
++    BOOT_CONF=uEnv.txt
++    cat >"${DIR_INSTALL}/uEnv.txt" <<EOF
++LINUX=/zImage
++INITRD=/uInitrd
++FDT=/dtb/amlogic/${FDTFILE}
++APPEND=root=${uenv_mount_string} rootwait console=ttyAML0,921600n8 console=tty1 net.ifnames=0
++EOF
++    [[ -s "${DIR_INSTALL}/boot.scr" ]] || error_msg "Failed to stage the eMMC boot script."
+ 
+     # Copy u-boot.ext and u-boot.emmc
+     if { [[ "${NEED_OVERLOAD}" == "yes" || "${auto_mainline_uboot}" == "yes" ]]; } &&
+@@ -557,6 +575,7 @@
+     mkdir -p ${DIR_INSTALL}/{boot/,dev/,media/,mnt/,proc/,run/,sys/,tmp/}
+     chmod 1777 ${DIR_INSTALL}/tmp
+     # Copy the relevant directory
++    set -o pipefail
+     COPY_SRC="etc home opt root selinux srv usr var"
+     for src in ${COPY_SRC}; do
+         if [[ -d "${src}" ]]; then
+@@ -564,7 +583,7 @@
+             tar -cf - ${src} | (
+                 cd ${DIR_INSTALL}
+                 tar -xpf -
+-            )
++            ) || error_msg "Failed to copy rootfs directory ${src}."
+         fi
+     done
+     # Create relevant symbolic link
+@@ -611,6 +630,13 @@
+ 
+ # Check release file
+ check_release_file
++[[ ${BOARD:-} == w152d ]] &&
++    tr '\000' '\n' </proc/device-tree/compatible | grep -Fxq amlogic,gxlx4-s905l4-w150d ||
++    error_msg "Run this installer on a W152D."
++usb_root=$(findmnt -n -o SOURCE /)
++usb_disk=$(lsblk -n -o PKNAME "${usb_root}" 2>/dev/null)
++[[ -n ${usb_disk} && $(lsblk -dn -o TRAN "/dev/${usb_disk}") == usb ]] ||
++    error_msg "Boot the W152D from a USB drive before installing."
+ # Check dependencies
+ check_depends
+ # Initialize all variables
+@@ -619,6 +645,10 @@
+ show_aml_model
+ # Set the type of file system
+ set_rootfs_type
++# Confirm the destination before the first disk write.
++echo "This will erase Android and user data on ${DEV_EMMC}. Back up the device first."
++read -r -p "Type the destination (${DEV_EMMC}) to proceed: " confirmation
++[[ ${confirmation} == "${DEV_EMMC}" ]] || error_msg "Installation cancelled."
+ # Create emmc partition
+ create_partition
+ # Copy bootfs partition files
