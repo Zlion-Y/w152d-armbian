@@ -1,36 +1,25 @@
-# W152D 接入 ophub
+# W152D 与 ophub 的组件关系
 
-| 仓库 | 当前状态 |
+本目录保存 W152D 板级贡献的索引，以及独立版的配置、设备树补丁和 U-Boot 启动脚本。从 U 盘开始试用请看[主教程](../../README.md)。镜像和独立内核包的选择规则见[发布流程](../../releases/README.md)。
+
+| 上游 | 内容与状态 |
 | --- | --- |
-| `ophub/linux-6.12.y` | USB 内核源码已合并。eMMC 设备树和无线唤醒日志降级已分别提交。[USB 内核 #10](https://github.com/ophub/linux-6.12.y/pull/10) · [eMMC 设备树 #11](https://github.com/ophub/linux-6.12.y/pull/11) · [无线日志 #12](https://github.com/ophub/linux-6.12.y/pull/12) |
-| `ophub/kernel` | 通用 stable 6.12 构建配置已合并。[配置 PR #51](https://github.com/ophub/kernel/pull/51) |
-| `ophub/firmware` | SC2355 固件已合并，维护者已将文件放入 `firmware/uwe5622_sc3255/`。[固件 PR #9](https://github.com/ophub/firmware/pull/9) · [目录说明](https://github.com/ophub/firmware/pull/10#issuecomment-7089464790) |
-| `ophub/amlogic-s9xxx-armbian` | USB 板型 PR 在审阅，eMMC 安装 PR 为草稿。eMMC 从原厂 Android 安装、用 fork 标准镜像重装及拔盘冷启动均已实测。[USB 板型 #3796](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3796) · [eMMC 安装 #3798](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3798) · [eMMC 构建验收](https://github.com/Zlion-Y/amlogic-s9xxx-armbian/actions/runs/45189785474) |
-
-维护者给出的提交位置和板型要求见 [#3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)。W152D 使用盒子上的原厂 U-Boot，通过环境变量配置 USB 供电和启动优先级。
+| `ophub/amlogic-s9xxx-armbian` | W152D USB 板型和 HDMI 控制台、CPU 调频策略、CP2 日志配置已合并。[板型 #3796](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3796) · [板级配置 #3808](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3808) |
+| `ophub/linux-6.12.y` | GXLX4、USB、eMMC 设备树、无线唤醒日志，以及 HS200、内置 PHY、显示、温度和调频内核支持已合并。[USB #10](https://github.com/ophub/linux-6.12.y/pull/10) · [eMMC DTB #11](https://github.com/ophub/linux-6.12.y/pull/11) · [无线日志 #12](https://github.com/ophub/linux-6.12.y/pull/12) · [后续支持 #15](https://github.com/ophub/linux-6.12.y/pull/15) |
+| `ophub/kernel` | W152D stable 6.12 构建选项已合并，二进制内核包在 `kernel_stable` 发布。[构建配置 #53](https://github.com/ophub/kernel/pull/53) · [内核包](https://github.com/ophub/kernel/releases/tag/kernel_stable) |
+| `ophub/firmware` | SC2355 的 `wcnmodem.bin` 和 `wifi_56630001_3ant.ini` 由上游 `firmware/uwe5622_sc3255/` 提供。W152D 板型配置指定这两份固件，其他板型可继续沿用通用 UWE5622 路径。[固件 #9](https://github.com/ophub/firmware/pull/9) · [源目录](https://github.com/ophub/firmware/tree/main/firmware/uwe5622_sc3255) |
+| 盒子上的原厂 U-Boot | 通过环境变量打开 USB 供电并配置启动顺序。[操作与恢复](../../docs/USB_BOOT_AND_RECOVERY.md) |
 
 ## USB 板型
 
-`BOARD=w152d` 使用显式选板构建，当前按 `BUILD=no` 准备。板型目录提供预编译的 `aml_autoscript`、`uEnv.txt` 和板级配置。标准 initramfs 按根分区 UUID 启动 systemd，上游 `armbian-tf` 负责扩容。打包时按维护者建议为 W152D 指定两份 SC2355 固件的链接，保留通用 UWE5622 固件路径。[USB 构建记录](https://github.com/Zlion-Y/amlogic-s9xxx-armbian/actions/runs/45115730373)
-
-实机验收包含 USB3 和三个 USB2 外口冷启动、拔盘回原厂 Android、ext4 扩容、systemd、有线 DHCP、Wi-Fi 和双色灯。USB2 Hub 的三路供电需在扫描前打开。USB3 测试盘协商 5 Gb/s，USB2 测试盘协商 480 Mb/s。网络灯按有线链路载波切换。
-
-本地 6.12 补丁将 W152D 的 `sdiohal_cp_sleep_wakeup entry` 日志降到 `pr_debug`，沿用原有无线唤醒逻辑。该补丁通过 6.12.118 构建和实机 Wi-Fi 双向传输测试。[构建记录](https://github.com/Zlion-Y/amlogic-s9xxx-armbian/actions/runs/45115730373) · [上游 PR #12](https://github.com/ophub/linux-6.12.y/pull/12)
+在 ophub 板型表中，`701`（`ZTE-W152D`）对应构建名 `w152d`，内核分支为 stable 6.12.y。月度发布选取这个板型的成品镜像。镜像用 U-Boot 的 `aml_autoscript` 入口与 `uEnv.txt`，启动后按 UUID 挂载根分区并由 Armbian 扩容。原帖记录了 USB3 和三个 USB2 外口冷启动、拔盘回 Android、百兆有线、SC2355 与显示等实测结果。[板型与验收 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
 
 ## eMMC 安装
 
-eMMC 设备树以 USB DTS 为基础，加入内置 eMMC 控制器和 MMC 别名，采用实测的 4 MHz 上限。W152D 专用安装镜像通过板型表预选 eMMC DTB。通用 `armbian-install` 走 W152D 分区参数分支，沿用原厂引导备份与回写、MBR、格式化和复制流程。
+上游内核已包含 eMMC DTB 与 HS200 支持。标准 `armbian-install` 所需的 W152D 分区布局和原厂 U-Boot 安装入口曾在 #3798 提交，PR 已关闭且未合并。月度发布随附独立版 v0.4.2 安装镜像，安装器菜单为 `602`。写入会覆盖原厂 Android 和用户数据。[上游 #3798](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3798) · [独立版安装与验收](../../docs/EMMC_INSTALL.md)
 
-已在一台 64 GB W152D 上验证从原厂 Android 11 启动、安装、拔盘 eMMC 冷启动和插盘优先 USB。三码密钥区、有线及 Wi-Fi MAC 比对通过。[eMMC 安装与验收](../../docs/EMMC_INSTALL.md)
+## 本地适配文件
 
-同版本内核离线重装已有实机记录。跨版本升级和在线取包待验证。Mali-450 MP2 GPU（`lima` + `125~800 MHz` `devfreq`）与 HDMI 显示输出（`1920x1080@60Hz` Atomic KMS、EDID、VSync 及 `/dev/fb0` `tty1` 终端）已通过外置模块与完整设备树完成实机点亮验证，详见 [GPU 与 HDMI 驱动目录](../../gpu-hdmi-driver/README.md) 与 [硬件适配说明](../../docs/GPU_AND_HDMI.md)。蓝牙、硬解、温度读取、CPU 调频和硬件看门狗未纳入本轮验收。
-
-## 本地适配补丁
-
-[内核补丁](kernel-board.patch)、[构建配置片段](w152d.config) 和 [Armbian 早期试制补丁](armbian-board.patch) 用于复现本地适配。Armbian 试制补丁以 [`f816cfcca674`](https://github.com/ophub/amlogic-s9xxx-armbian/commit/f816cfcca674a312985cb76271c9d28753d6dd76) 为基线，保留了当时的自定义首启、扩容和内核更新处理。当前提交范围以上表 PR 为准。
-
-本地内核构建基线为 [6.12.118 的 `237b076a69ad`](https://github.com/ophub/linux-6.12.y/commit/237b076a69ad793cad84c3997645275696bbe678)。使用[构建说明](../../docs/BUILD.md)中的固定源归档运行：
-
-```sh
-JOBS=8 bash tools/build_w152d_kernel.sh --ophub /path/to/unifreq-237b076a.tar.gz outputs/w152d-ophub
-```
+- [`kernel-board.patch`](kernel-board.patch) 和 [`w152d.config`](w152d.config) 保存早期内核补丁与配置片段。历史本地构建使用固定的 unifreq 6.12.118 基线 `237b076a69ad`。按构建说明下载源归档后，可以用 `JOBS=8 bash tools/build_w152d_kernel.sh --ophub /path/to/unifreq-237b076a.tar.gz outputs/w152d-ophub` 复现。[基线提交](https://github.com/unifreq/linux-6.12.y/commit/237b076a69ad793cad84c3997645275696bbe678) · [构建说明](../../docs/BUILD.md#ophub-候选基线)
+- [`armbian-board.patch`](armbian-board.patch) 保存早期试制的首启、扩容及内核更新处理，以 ophub 提交 `f816cfcca674` 为基线。当前上游实现见各 PR。[基础提交](https://github.com/ophub/amlogic-s9xxx-armbian/commit/f816cfcca674a312985cb76271c9d28753d6dd76)
+- [`w152d-hdmi-usb.cmd`](w152d-hdmi-usb.cmd) 是独立版打包进 `aml_autoscript` 的 HDMI 启动脚本，沿用原厂 U-Boot 的 EDID 输出时序。[显示链路与实测](../../docs/GPU_AND_HDMI.md)

@@ -1,5 +1,7 @@
 # W152D CPU 动态调频和调压
 
+本目录提供外置模块 `w152d_cpufreq.c` 和 Kbuild `Makefile`，供独立版镜像打包及单独复测。v0.4.3 在 `6.12.119-ophub` 实机验证过自动加载和负载切换。月度镜像里的对应实现来自已合并的 ophub 板级支持，应按各 Release 核对内核和模块版本。[v0.4.3](https://github.com/Zlion-Y/w152d-armbian/releases/tag/v0.4.3) · [上游内核 #15](https://github.com/ophub/linux-6.12.y/pull/15) · [发布版本来源](../releases/README.md)
+
 模块通过原厂安全固件控制 GXLX4 的 CPU、DSU 时钟和 VDDCPU PWM，为四颗 Cortex-A55 注册一个 Linux `cpufreq` 策略。加载时核对板型、原厂 OPP 表索引 2、CPU 与 DSU 启动频率和 PWM 启动状态。
 
 | 原厂 CPU 频点 | VDDCPU 标称电压 |
@@ -35,9 +37,9 @@
 
 ## 构建和试用
 
-使用目标内核对应的头文件和 Kbuild 工具，在本目录运行 `make KDIR=/path/to/kernel-headers`。交叉构建可追加 `ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-`，具体工具链用法见 [构建说明](../docs/BUILD.md)。
+使用目标内核对应的头文件和 Kbuild 工具，在本目录运行 `make KDIR=/path/to/kernel-headers`。交叉构建可追加 `ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-`。用 `modinfo -F vermagic ./w152d_cpufreq.ko` 确认第一项与盒子上的 `uname -r` 一致。在已有调频策略的发布镜像上直接查看下面的 sysfs 文件即可，手动加载和卸载用于独立复测。[构建说明](../docs/BUILD.md)
 
-```sh
+```bash
 sudo insmod ./w152d_cpufreq.ko
 grep -H . /sys/devices/system/cpu/cpufreq/policy0/{scaling_governor,scaling_available_frequencies,cpuinfo_cur_freq,vddcpu_nominal_uv}
 sudo rmmod w152d_cpufreq

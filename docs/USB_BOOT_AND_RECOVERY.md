@@ -2,7 +2,7 @@
 
 适用于 W152D / GXLX4 BT203 上验证过的原厂 U-Boot 2019.01。按下文配置 USB 优先后，原厂 U-Boot 会先打开 USB3 和三个 USB2 口的供电，再扫描 U 盘并执行 FAT 根目录的 `aml_autoscript`。Linux 启动脚本和系统均在 U 盘上。
 
-本文的供电和启动顺序也适用于 v0.4.1。该版脚本从 `usb 0:1` 读取 `uEnv.txt`、内核和设备树，首次试用时请只插一只 USB 存储设备。[v0.4.1 入门教程](GETTING_STARTED.md)
+首次试用只插一只 USB 存储设备。月度 USB 镜像按[主教程](../README.md)操作。v0.4.1 独立版脚本从 `usb 0:1` 读取 `uEnv.txt`、内核和设备树。写入内置存储时使用安装盘所需的专用启动环境。[eMMC 安装教程](EMMC_INSTALL.md)
 
 ## 临时启动
 

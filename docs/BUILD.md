@@ -1,5 +1,7 @@
 # Linux 6.12 与 Armbian 的本地构建
 
+以下命令适用于板级源码和独立版镜像的本地复现。月度 Release 按 W152D 板型从 ophub 取成品镜像和内核包，附带固定的 eMMC 安装镜像。版本解析、校验与触发步骤见[月度发布流程](../releases/README.md#月度发布流程)。
+
 ## 内核与 initramfs
 
 构建基线为 [kernel.org 的 Linux 6.12.0](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.tar.xz)，实测工具链为 AArch64 GCC 15.2.0 / Binutils 2.46。需要 Bash、Git、GNU make、交叉工具链、C 编译器、bc、bison、flex、OpenSSL 与 ELF 开发头文件。脚本校验源码归档的 SHA-256，并在新目录解包、应用补丁、安装板级设备树和驱动。

@@ -11,7 +11,7 @@
 1. 在原厂 U-Boot 输入 `printenv bootcmd storeboot`，把完整原值记录到电脑。用 `help saveenv` 检查持久保存命令。
 2. 把下面的 `setenv` 整行输入 U-Boot。用 `run bootcmd` 先验证插盘启动。安装前也应验证拔盘后回到原厂 Android。之后再进串口，重输 `setenv`，核对 `printenv bootcmd` 并用 `saveenv` 持久化，等待保存完成。
 3. 从安装盘启动并完成首次设置。运行 `lsblk -o NAME,SIZE,FSTYPE,TRAN,MOUNTPOINTS`，确认当前根分区在 U 盘上，且内置 eMMC 容量和设备相符。若看不到内置盘，先停在这里检查镜像与 DTB。
-4. 用 `sudo armbian-install` 打开安装器。选择 **602（ZTE-W152D）** 和 **ext4**。最终确认前核对目标为本机内置 eMMC。安装时保持电源稳定，等安装器完成复制并退出。
+4. 用 `sudo armbian-install` 打开安装器。选择 **602（ZTE-W152D）** 和 **ext4**。602 是独立版镜像的安装菜单项。ophub 板型表中的 701 是 USB 打包编号。最终确认前核对目标为本机内置 eMMC。安装时保持电源稳定，等安装器完成复制并退出。
 5. 执行 `sudo poweroff`。保留串口连接，拔掉 U 盘，断电后重新通电，确认盒子自动进入 eMMC 上的 Armbian。
 
 ```text
@@ -19,7 +19,7 @@ setenv bootcmd 'gpio set GPIOAO_11; gpio set GPIOC_2; gpio set GPIOC_3; gpio set
 run bootcmd
 ```
 
-此启动项先打开四个外置 USB 口。 `usb 0:1` 是第一只 USB 存储的 FAT 引导分区，`aml_autoscript` 会从那里加载；`mmc 1:2` 是原厂 U-Boot 的 eMMC 分区编号，从该分区读取 `/boot.scr`。 `0x03000000` 是脚本加载到 RAM 的地址，`source` 执行已加载的脚本，`storeboot` 是回退的原厂入口。
+此启动项先打开四个外置 USB 口。`usb 0:1` 是第一只 USB 存储的 FAT 引导分区，`aml_autoscript` 会从那里加载。`mmc 1:2` 是原厂 U-Boot 的 eMMC 分区编号，从该分区读取 `/boot.scr`。`0x03000000` 是脚本加载到 RAM 的地址，`source` 执行已加载的脚本，`storeboot` 是回退的原厂入口。
 
 ## 验收与恢复
 

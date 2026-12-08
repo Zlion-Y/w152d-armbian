@@ -1,6 +1,6 @@
 # W152D Armbian v0.4.3 入门教程
 
-本教程适用于中兴 W152D（Amlogic S905L4 / GXLX4）和本仓库发布的 Armbian Bookworm USB 镜像。USB 试用保留 eMMC 上的系统和用户分区。需要写入内置 eMMC 时，请使用 [eMMC 安装教程](EMMC_INSTALL.md)。
+本页保留独立版 v0.4.3 Bookworm USB 镜像的首启、实测与故障排查。使用月度 Ubuntu 或 Debian 镜像时，请按[主教程](../README.md)校验和启动，并与对应 Release 核对内核版本。写入内置 eMMC 请选择独立版安装镜像，并按[eMMC 安装教程](EMMC_INSTALL.md)操作。
 
 ## 1. 下载和写盘
 

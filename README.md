@@ -8,7 +8,7 @@
 
 ## 1. 确认设备与准备材料
 
-- 适用机型是中兴 W152D，SoC 为 S905L4 / GXLX4。教程用 2 GB RAM、64 GB eMMC 的样机验证。ophub 的正式板型编号是 `701`，构建名是 `w152d`。[原帖与实机验收 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
+- 适用机型是中兴 W152D，SoC 为 S905L4 / GXLX4。教程用 2 GB RAM、64 GB eMMC 的样机验证。ophub 的 USB 打包板型编号是 `701`，构建名是 `w152d`。[原帖与实机验收 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
 - 准备一只可清空的 U 盘、写盘电脑、HDMI 屏幕、USB 键盘和网线。先用 USB3 口试启动，只连接一只 USB 存储设备。
 - 原厂启动顺序的盒子需要 USB 转 TTL 适配器。连接前确认板上焊盘和逻辑电平，GND 共地，适配器 TX/RX 与盒子 RX/TX 交叉。用盒子自己的电源供电，保留适配器的电源线悬空。串口设为 **921600、8N1、无流控**。已设 USB 优先的盒子可以直接从第 2 步写好的盘尝试启动。
 
@@ -85,7 +85,7 @@ run bootcmd
 
 ## 写入内置 eMMC
 
-写入会覆盖原厂 Android 和数据。先把这台盒子的原厂全盘备份保存在另一台设备，并确认能进入串口恢复。将月度 Release 随附的 **v0.4.2 Bookworm eMMC 安装镜像**校验后刷入 U 盘，按 eMMC 专用教程配置能加载内置 `/boot.scr` 的启动环境。从安装盘正常启动并识别内置 eMMC 后，执行 `sudo armbian-install`，选择 **602（ZTE-W152D）** 和 **ext4**。选项 602 对应这个安装盘，上游 USB 板型表里的 701 用于另一套打包规则。[完整写入、参数、验收与恢复步骤](docs/EMMC_INSTALL.md)
+写入会覆盖原厂 Android 和数据。先把这台盒子的原厂全盘备份保存在另一台设备，并确认能进入串口恢复。将月度 Release 随附的 **v0.4.2 Bookworm eMMC 安装镜像**校验后刷入 U 盘，按 eMMC 专用教程配置能加载内置 `/boot.scr` 的启动环境。从安装盘正常启动并识别内置 eMMC 后，执行 `sudo armbian-install`，选择 **602（ZTE-W152D）** 和 **ext4**。602 是独立版安装菜单项。ophub 的 701 用于 USB 镜像打包，W152D 专用 eMMC 安装 PR 已关闭且未合并。[完整写入与恢复步骤](docs/EMMC_INSTALL.md) · [上游 eMMC PR #3798](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3798)
 
 写完执行 `sudo poweroff`，拔盘后冷启动。用 `findmnt -no SOURCE,FSTYPE /` 和 `findmnt -no SOURCE,FSTYPE /boot` 核对内置盘的 ext4 根分区与 FAT32 引导分区。64 GB 样机上分别为 `/dev/mmcblk0p2` 和 `/dev/mmcblk0p1`。
 
