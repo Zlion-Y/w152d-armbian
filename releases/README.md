@@ -1,6 +1,6 @@
 # W152D 镜像与内核发布
 
-[月度 Release](https://github.com/Zlion-Y/w152d-armbian/releases/latest)提供 W152D 的 Ubuntu 和 Debian USB 镜像、独立内核包和实机验证过的 eMMC 安装盘。第一次使用请按[主教程](../README.md)校验和启动。写入内置存储请按[eMMC 安装教程](../docs/EMMC_INSTALL.md)操作。
+[月度 Release](https://github.com/Zlion-Y/w152d-armbian/releases/latest)中的 `_usb-emmc.img.gz` 镜像各自支持 USB 启动和 eMMC 安装。历史独立版 v0.4.2 和 v0.4.0 有 eMMC 写入与拔盘冷启动实测记录。发布表链接直接下载本仓库附件。上游版本与链接在同批 `sources.json` 中查阅。[主教程](../README.md) · [eMMC 安装教程](../docs/EMMC_INSTALL.md)
 
 ## 月度发布流程
 
@@ -13,13 +13,12 @@ gh run list --workflow monthly-release.yml --repo Zlion-Y/w152d-armbian --limit 
 
 | 附件 | 版本选择与用途 |
 | --- | --- |
-| Ubuntu ARM64 Server `.img.gz` | 根据 Ubuntu 官方元数据选择最新受支持的稳定发行版，从 ophub 对应的 Server Release 选择 W152D 整盘镜像。 |
-| Debian ARM64 Server `.img.gz` | 根据 Debian 官方 `stable` 的代号，从 ophub 对应的 Server Release 选择 W152D 整盘镜像。 |
+| Ubuntu ARM64 Server `_usb-emmc.img.gz` | 根据 Ubuntu 官方元数据选择最新受支持的稳定发行版，取得 ophub W152D 镜像后加入 eMMC 安装支持。 |
+| Debian ARM64 Server `_usb-emmc.img.gz` | 根据 Debian 官方 `stable` 代号，取得 ophub W152D 镜像后加入同一套 eMMC 安装支持。 |
 | `6.12.x.tar.gz`、`deb-6.12.x.tar.gz` | 从 ophub `kernel_stable` 选择 W152D 支持的 6.12.y 系列中版本最高的完整附件组。独立内核包与镜像内置版本分别记录。更换内核前核对 DTB、模块与回退入口。 |
-| v0.4.2 Bookworm `.img.gz` | 内置 eMMC 安装盘。固定到在 64 GB W152D 上验证过的资产和 SHA-256。 |
-| `SHA256SUMS`、`sources.json` | 前者用于下载校验，后者记录组件版本、源发布标签、附件 URL、大小和 SHA-256。 |
+| `SHA256SUMS`、`sources.json` | 前者用于校验本仓库附件，后者记录上游和重新打包后的名称、大小、SHA-256 及打包文件版本。 |
 
-工作流下载附件并验证上游 SHA-256，全部通过后以草稿上传齐全，再公开发布。相同月份、相同来源附件重复运行会复用已公布的标签。上游新稳定版尚无 W152D 镜像或出具的校验不匹配时，到 Actions 查看失败步骤。自动运行检查的是资产完整性，硬件兼容记录见下文和 [ophub #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)。
+工作流校验上游附件，给两种镜像加入安装器、对应内核自带的 eMMC DTB 和 `boot-emmc.scr`，再核验 FAT32、ext4 和启动脚本。两种镜像均通过后才公开 Release。相同月份、来源和打包文件的重复运行会复用已公开的发布。上游镜像布局改变、安装器补丁无法应用或校验失败时，工作流停止发布。手动触发时可选 `verify_only` 只构建和验证。自动检查在离线镜像上进行，拔盘实机验收以具体版本记录为准。[板型实测 #3770](https://github.com/ophub/amlogic-s9xxx-armbian/issues/3770)
 
 [Ubuntu 版本来源](https://changelogs.ubuntu.com/meta-release) · [Debian 稳定版](https://www.debian.org/releases/stable/) · [ophub 镜像](https://github.com/ophub/amlogic-s9xxx-armbian/releases) · [ophub stable 内核](https://github.com/ophub/kernel/releases/tag/kernel_stable)
 

@@ -2,8 +2,8 @@
 
 本仓库是中兴 W152D（Amlogic S905L4 / GXLX4）的 Armbian 镜像、板级源码与教程入口。W152D 使用盒子自带的 U-Boot。ophub 提供板型打包、内核发行包和 SC2355 Wi-Fi 固件，本仓库维护对应的移植补丁、实验驱动、构建工具和实机记录。
 
-- **从 U 盘试用**。在最新月度 Release 选择文件名含 `_amlogic_w152d_` 的 Ubuntu 或 Debian ARM64 Server 镜像，以及同页的 `SHA256SUMS`。[下载月度镜像](https://github.com/Zlion-Y/w152d-armbian/releases/latest)
-- **写入内置 eMMC**。同批 Release 带有实测过的 `Armbian_W152D_Bookworm_6.12.119_v0.4.2.img.gz` 安装盘。从 U 盘启动此镜像后，再用内置安装器写入 eMMC。[eMMC 安装教程](docs/EMMC_INSTALL.md)
+- **下载 Ubuntu 或 Debian**。从本仓库 Release 直接下载所选镜像和同页的 `SHA256SUMS`。文件名以 `_usb-emmc.img.gz` 结尾的月度镜像可从 USB 启动，也可用内置安装器写入 eMMC。[下载月度镜像](https://github.com/Zlion-Y/w152d-armbian/releases/latest)
+- **写入内置 eMMC**。使用上述 `_usb-emmc.img.gz`，或已在 64 GB W152D 上实测的独立版 v0.4.2。[eMMC 安装教程](docs/EMMC_INSTALL.md)
 - **寻找已实测的独立版 USB 镜像**。v0.4.3 是已验收的 Bookworm USB 镜像。[v0.4.3 发布页](https://github.com/Zlion-Y/w152d-armbian/releases/tag/v0.4.3)
 
 ## 1. 确认设备与准备材料
@@ -84,7 +84,7 @@ saveenv
 
 ## 写入内置 eMMC
 
-写入会覆盖原厂 Android 和数据。先把这台盒子的原厂全盘备份保存在另一台设备，并确认能进入串口恢复。将月度 Release 随附的 **v0.4.2 Bookworm eMMC 安装镜像**校验后刷入 U 盘，按 eMMC 专用教程配置能加载内置 `/boot.scr` 的启动环境。从安装盘正常启动并识别内置 eMMC 后，执行 `sudo armbian-install`，选择 **602（ZTE-W152D）** 和 **ext4**。602 是独立版安装菜单项。ophub 的 701 用于 USB 镜像打包，W152D 专用 eMMC 安装 PR 已关闭且未合并。[完整写入与恢复步骤](docs/EMMC_INSTALL.md) · [上游 eMMC PR #3798](https://github.com/ophub/amlogic-s9xxx-armbian/pull/3798)
+写入会覆盖原厂 Android 和数据。先把这台盒子的原厂全盘备份保存在另一台设备，并确认能进入串口恢复。将 **`_usb-emmc.img.gz` 月度镜像**或 **v0.4.2 Bookworm 安装镜像**校验后刷到 U 盘，按 eMMC 专用教程一次保存能加载 `/boot.scr` 的启动环境。启动安装盘后，执行 `sudo armbian-install`，按屏幕选择 **ZTE-W152D** 和 **ext4**。独立版 v0.4.2 的菜单编号为 602。月度版沿用镜像内的板型编号，当前为 701。[完整写入与恢复步骤](docs/EMMC_INSTALL.md)
 
 写完执行 `sudo poweroff`，拔盘后冷启动。用 `findmnt -no SOURCE,FSTYPE /` 和 `findmnt -no SOURCE,FSTYPE /boot` 核对内置盘的 ext4 根分区与 FAT32 引导分区。64 GB 样机上分别为 `/dev/mmcblk0p2` 和 `/dev/mmcblk0p1`。
 
@@ -99,6 +99,6 @@ saveenv
 | [`tools/`](tools)、[`tests/`](tests)、[`docs/`](docs) | 本地构建和打包工具、源码检查及分项教程。 |
 | [`releases/`](releases/README.md) | 月度工作流、版本选择、来源校验和历史独立版索引。 |
 
-月度发布每月 1 日 10:23 UTC 检查上游最新 W152D 镜像，并另附 ophub stable 6.12.y 的最新完整内核包。镜像内置版本和独立内核包版本可以不同。来源和哈希在同批 `sources.json` 与 `SHA256SUMS` 中。[发布流程](releases/README.md)
+月度发布每月 1 日 10:23 UTC 拉取上游 W152D 镜像与独立 stable 6.12.y 内核包，给两种镜像加入 eMMC 安装支持并检查后发布。镜像内置版本和独立内核包版本可以不同。来源和哈希在同批 `sources.json` 与 `SHA256SUMS` 中。[发布流程](releases/README.md)
 
 感谢 mmlxm2025 和 haospage 参与驱动适配和实机复测。[贡献记录](https://github.com/Zlion-Y/w152d-armbian/pull/1) · [第三方来源](docs/THIRD_PARTY.md)

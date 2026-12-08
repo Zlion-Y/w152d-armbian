@@ -1,6 +1,6 @@
 # Linux 6.12 与 Armbian 的本地构建
 
-以下命令适用于板级源码和独立版镜像的本地复现。月度 Release 按 W152D 板型从 ophub 取成品镜像和内核包，附带固定的 eMMC 安装镜像。版本解析、校验与触发步骤见[月度发布流程](../releases/README.md#月度发布流程)。
+以下命令适用于板级源码和独立版镜像的本地复现。月度 Release 按 W152D 板型从 ophub 取成品镜像和内核包，再用 `tools/enable_monthly_emmc.sh` 将 eMMC 安装功能加入 Ubuntu 和 Debian 镜像。版本解析、校验与触发步骤见[月度发布流程](../releases/README.md#月度发布流程)。
 
 ## 内核与 initramfs
 

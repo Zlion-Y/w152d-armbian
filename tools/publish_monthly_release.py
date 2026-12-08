@@ -1,4 +1,4 @@
-"""Select, verify and mirror the latest compatible ophub W152D releases."""
+"""Sync ophub W152D images and add native eMMC installation."""
 
 import argparse
 from datetime import datetime, timezone
@@ -14,16 +14,17 @@ from urllib.request import urlopen
 
 IMAGE_REPO = "ophub/amlogic-s9xxx-armbian"
 KERNEL_REPO = "ophub/kernel"
-EMMC_REPO = "Zlion-Y/w152d-armbian"
-EMMC_TAG = "v0.4.2"
-EMMC_ASSET = "Armbian_W152D_Bookworm_6.12.119_v0.4.2.img.gz"
-EMMC_SHA256 = "0f5595806890e959aabb22f27a582fea92cac6f475b9f9f93f86ebbe32b28412"
 UBUNTU_RELEASES = "https://changelogs.ubuntu.com/meta-release"
 DEBIAN_STABLE = "https://deb.debian.org/debian/dists/stable/Release"
 IMAGE_NAME = re.compile(
     r"Armbian_[\w.-]+_amlogic_w152d_([a-z]+)_(6\.12\.\d+)_server_[\d.]+\.img\.gz"
 )
 KERNEL_NAME = re.compile(r"(?:deb-)?(6\.12\.(\d+))\.tar\.gz")
+EMMC_FILES = (
+    "tools/enable_monthly_emmc.sh",
+    "contrib/ophub/w152d-emmc-install.patch",
+    "contrib/ophub/w152d-boot-emmc.cmd",
+)
 
 
 def gh(*args, capture=True):
@@ -132,16 +133,6 @@ def kernel():
     ]
 
 
-def emmc_image():
-    release = api(f"repos/{EMMC_REPO}/releases/tags/{EMMC_TAG}")
-    for asset in release["assets"]:
-        if asset["name"] == EMMC_ASSET and asset["state"] == "uploaded":
-            item = source(asset, release, EMMC_REPO, f"eMMC Bookworm {EMMC_TAG}", "6.12.119")
-            if item["sha256"] == EMMC_SHA256:
-                return item
-    raise ValueError(f"Tested eMMC image {EMMC_TAG} is missing or its SHA-256 changed")
-
-
 def download(item, directory):
     gh(
         "release", "download", item["tag"], "--repo", item["repo"],
@@ -156,48 +147,93 @@ def download(item, directory):
     return path
 
 
-def publish(inputs):
+def build_assets(inputs, directory):
+    paths = []
+    provenance = []
+    for item in inputs:
+        original = download(item, directory)
+        path = original
+        if item["repo"] == IMAGE_REPO:
+            path = directory / original.name.replace(".img.gz", "_usb-emmc.img.gz")
+            subprocess.run(
+                ["sudo", "bash", EMMC_FILES[0], str(original), str(path)], check=True
+            )
+            original.unlink()
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        paths.append(path)
+        provenance.append({
+            **item,
+            "published_asset": path.name,
+            "published_sha256": digest,
+            "published_size": path.stat().st_size,
+        })
+    return paths, provenance
+
+
+def release_notes(inputs, repo, tag):
+    base = f"https://github.com/{repo}"
+    downloads = f"{base}/releases/download/{tag}"
+    rows = []
+    for item in inputs:
+        if item["repo"] == IMAGE_REPO:
+            label = f"下载 {item['component']} 镜像"
+            use = "**USB 启动 / eMMC 安装**"
+        else:
+            label = f"下载 {item['asset']}"
+            use = "独立内核包"
+        rows.append(f"| [{label}]({downloads}/{item['published_asset']}) | {use} | {item['version']} |")
+    return (
+        "**Ubuntu 和 Debian 镜像均可从 USB 启动并安装到内置 eMMC。** "
+        "先将所选镜像刷到 U 盘。写入内置存储前备份原厂系统，"
+        "按 eMMC 教程配置 U-Boot，再运行安装器选择 ZTE-W152D 和 ext4。\n\n"
+        "| 本仓库附件 | 用途 | 内核版本 |\n| --- | --- | --- |\n"
+        + "\n".join(rows) + "\n\n"
+        f"[USB 启动教程]({base}/blob/main/README.md#3-从原厂-u-boot-启动) · "
+        f"[eMMC 写入教程]({base}/blob/main/docs/EMMC_INSTALL.md) · "
+        f"[下载 SHA256SUMS]({downloads}/SHA256SUMS)\n\n"
+        "此批次通过镜像离线校验。独立内核包用于维护和测试，升级前核对 DTB、外置模块和回退入口。"
+        f"上游版本来源记录在 [sources.json]({downloads}/sources.json)。\n"
+    )
+
+
+def publish(inputs, verify_only):
     repo = os.environ["GITHUB_REPOSITORY"]
     commit = os.environ["GITHUB_SHA"]
     month = datetime.now(timezone.utc).strftime("%Y-%m")
-    manifest = json.dumps(inputs, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
-    snapshot = hashlib.sha256(manifest.encode()).hexdigest()[:12]
+    recipe = {path: hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in EMMC_FILES}
+    source_set = {"upstream": inputs, "emmc_recipe": recipe}
+    snapshot = hashlib.sha256(json.dumps(source_set, sort_keys=True).encode()).hexdigest()[:12]
     tag = f"monthly-{month}-{snapshot}"
 
     # An identical snapshot in the same month can be retried without replacing a public release.
-    existing = gh(
-        "release", "list", "--repo", repo, "--limit", "50", "--json", "tagName,isDraft"
-    )
-    existing = next((entry for entry in json.loads(existing) if entry["tagName"] == tag), None)
-    if existing and not existing["isDraft"]:
-        print(f"Already published: https://github.com/{repo}/releases/tag/{tag}")
-        return
-
-    rows = "\n".join(
-        f"| {item['component']} | {item['version']} | "
-        f"[{item['asset']}]({item['release']}) |" for item in inputs
-    )
-    notes = (
-        "W152D USB Server 镜像和独立内核包由 ophub 提供，同批附有已实测的 eMMC 安装镜像。\n\n"
-        "| 组件 | 内核版本 | 上游发布 |\n| --- | --- | --- |\n" + rows + "\n\n"
-        "镜像内置内核版本见上表。独立内核包供维护与测试，升级前保留可启动介质，"
-        "并核对 DTB 和外置模块。自动发布验证文件完整性，实机验收以版本记录为准。\n\n"
-        f"[USB 启动教程](https://github.com/{repo}/blob/{commit}/README.md) · "
-        f"[eMMC 写入教程](https://github.com/{repo}/blob/{commit}/docs/EMMC_INSTALL.md) · "
-        f"[发布说明](https://github.com/{repo}/blob/{commit}/releases/README.md)\n\n"
-        "同批下载 `SHA256SUMS` 用于校验，`sources.json` 记录附件来源及 SHA-256。\n"
-    )
+    existing = None
+    if not verify_only:
+        releases = gh("release", "list", "--repo", repo, "--limit", "50", "--json", "tagName,isDraft")
+        existing = next((entry for entry in json.loads(releases) if entry["tagName"] == tag), None)
+        if existing and not existing["isDraft"]:
+            print(f"Already published: https://github.com/{repo}/releases/tag/{tag}")
+            return
     with TemporaryDirectory(prefix="w152d-monthly-") as temp:
         directory = Path(temp)
-        paths = [download(item, directory) for item in inputs]
+        paths, provenance = build_assets(inputs, directory)
+        if verify_only:
+            return
         checksums = directory / "SHA256SUMS"
         checksums.write_text(
-            "".join(f"{item['sha256']}  {item['asset']}\n" for item in inputs), encoding="utf-8"
+            "".join(
+                f"{item['published_sha256']}  {item['published_asset']}\n" for item in provenance
+            ),
+            encoding="utf-8",
         )
-        provenance = directory / "sources.json"
-        provenance.write_text(manifest, encoding="utf-8")
+        sources = directory / "sources.json"
+        sources.write_text(
+            json.dumps({"assets": provenance, "emmc_recipe": recipe}, ensure_ascii=False, indent=2)
+            + "\n",
+            encoding="utf-8",
+        )
         notes_path = directory / "notes.md"
-        notes_path.write_text(notes, encoding="utf-8")
+        notes_path.write_text(release_notes(provenance, repo, tag), encoding="utf-8")
         if not existing:
             gh(
                 "release", "create", tag, "--repo", repo, "--draft", "--target", commit,
@@ -206,18 +242,20 @@ def publish(inputs):
             )
         gh(
             "release", "upload", tag, "--repo", repo, "--clobber",
-            *(str(path) for path in [*paths, checksums, provenance]), capture=False,
+            *(str(path) for path in [*paths, checksums, sources]), capture=False,
         )
         gh("release", "edit", tag, "--repo", repo, "--draft=false", "--latest", capture=False)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--publish", action="store_true", help="Publish to GITHUB_REPOSITORY")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--publish", action="store_true", help="Publish to GITHUB_REPOSITORY")
+    mode.add_argument("--verify-only", action="store_true", help="Build and check images without publishing")
     args = parser.parse_args()
-    inputs = [*images(), *kernel(), emmc_image()]
-    if args.publish:
-        publish(inputs)
+    inputs = [*images(), *kernel()]
+    if args.publish or args.verify_only:
+        publish(inputs, verify_only=args.verify_only)
     else:
         print(json.dumps(inputs, ensure_ascii=False, indent=2))
 
