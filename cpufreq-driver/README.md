@@ -17,13 +17,13 @@
 
 ## 服务器镜像默认策略
 
-镜像默认使用 `schedutil`，运行范围为 500–2016 MHz。500 MHz 与 100、250 MHz 使用相同的 779 mV 标称电压，为空闲后处理短请求留出性能余量。驱动仍向 Linux 提供原厂的 13 个频点。
+仓库当前构建的镜像默认使用 `schedutil`，运行范围为 1000–2016 MHz。1000 MHz 档的标称电压为 779 mV。驱动向 Linux 提供原厂的 13 个频点。
 
-底包的 `armbian-hardware-optimize.service` 从频点列表取第 `NF/2` 项作为下限，W152D 对应 1200 MHz。该服务在首次设置后会停用。镜像使用持续启用的 `sysfsutils`，在调频模块加载后读取 `/etc/sysfs.d/50-w152d-cpufreq.conf`。管理员可编辑该文件的频率（单位 kHz）并重启，通过 `/sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq` 确认生效。
+打包时会同步设置 `/etc/default/cpufrequtils`（若底包提供）和 `/etc/sysfs.d/50-w152d-cpufreq.conf`。`sysfsutils` 在调频模块加载后应用后者。管理员可编辑该文件的频率（单位 kHz）并重启，通过 `/sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq` 确认生效。
 
-在已完成首次设置的 USB 系统上重启，实测下限为 500 MHz，四核负载升至 2016 MHz，停载后回到 500 MHz。
+独立版 v0.4.3 使用 500 MHz 下限。该版本曾在完成首次设置的 USB 系统上重启验证，四核负载升至 2016 MHz，停载后回到 500 MHz。
 
-向 Linux 主线移植时，板级支持涉及安全固件时钟、VDDCPU 和芯片分档的频率电压表。500 MHz 是 Armbian 镜像的运行策略，配置位于用户空间。
+向 Linux 主线移植时，板级支持涉及安全固件时钟、VDDCPU 和芯片分档的频率电压表。Armbian 镜像的默认下限由用户空间设置。
 
 ## 实机验证
 

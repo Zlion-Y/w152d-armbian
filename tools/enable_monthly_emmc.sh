@@ -49,6 +49,8 @@ emmc_node=$(fdtget "$dtb" /aliases mmc0)
 [[ $(fdtget -t u "$dtb" "$emmc_node" bus-width) == 8 ]]
 [[ $(fdtget -d okay "$dtb" "$emmc_node" status) =~ ^(ok|okay)$ ]]
 
+bash "$repo/tools/install_w152d_cpufreq_policy.sh" "$root"
+
 patch --batch --forward --fuzz=0 --no-backup-if-mismatch \
     "$installer" "$repo/contrib/ophub/w152d-emmc-install.patch"
 bash -n "$installer"

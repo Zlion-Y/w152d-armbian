@@ -22,6 +22,8 @@ gh run list --workflow monthly-release.yml --repo Zlion-Y/w152d-armbian --limit 
 
 [Ubuntu 版本来源](https://changelogs.ubuntu.com/meta-release) · [Debian 稳定版](https://www.debian.org/releases/stable/) · [ophub 镜像](https://github.com/ophub/amlogic-s9xxx-armbian/releases) · [ophub stable 内核](https://github.com/ophub/kernel/releases/tag/kernel_stable)
 
+当前月度构建的 Ubuntu 和 Debian 镜像默认以 `schedutil` 在 1000–2016 MHz 之间动态调频。
+
 ## 独立版 v0.4.3 温度与 CPU 自动调频
 
 [v0.4.3](https://github.com/Zlion-Y/w152d-armbian/releases/tag/v0.4.3) 基于 Linux `6.12.119-ophub`，开机加载 SoC 温度和 CPU 调频调压驱动。原厂表 2 实测覆盖 100–2016 MHz 共 13 档，镜像设定 `schedutil` 默认范围为 500–2016 MHz。干净镜像通过 U 盘整盘刷写、首次设置和重启验收。四核负载升到 2016 MHz，停载后回到 500 MHz。[调频实测](../cpufreq-driver/README.md) · [温度驱动](../thermal-driver/README.md)

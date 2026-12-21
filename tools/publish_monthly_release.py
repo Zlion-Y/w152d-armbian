@@ -22,6 +22,7 @@ IMAGE_NAME = re.compile(
 KERNEL_NAME = re.compile(r"(?:deb-)?(6\.12\.(\d+))\.tar\.gz")
 EMMC_FILES = (
     "tools/enable_monthly_emmc.sh",
+    "tools/install_w152d_cpufreq_policy.sh",
     "contrib/ophub/w152d-emmc-install.patch",
     "contrib/ophub/w152d-boot-emmc.cmd",
 )

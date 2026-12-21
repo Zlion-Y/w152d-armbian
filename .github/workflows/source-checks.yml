@@ -19,6 +19,8 @@ jobs:
           bash -n tools/build_mainline_artifacts.sh
           bash -n tools/build_w152d_kernel.sh
           bash -n tools/build_ophub_hdmi_image.sh
+          bash -n tools/enable_monthly_emmc.sh
+          bash -n tools/install_w152d_cpufreq_policy.sh
           bash -n contrib/ophub/w152d-hdmi-usb.cmd
           bash -n gpu-hdmi-driver/gcc-wrap.sh
           bash -n gpu-hdmi-driver/install.sh
