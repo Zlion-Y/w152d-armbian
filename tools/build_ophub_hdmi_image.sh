@@ -159,6 +159,7 @@ printf 'w152d_dt_overlay\nw152d_gpu_clk\nw152d_drm\nlima\n' > "$root/etc/modules
 printf 'w152d_thermal\n' > "$root/etc/modules-load.d/w152d-thermal.conf"
 printf 'w152d_cpufreq\n' > "$root/etc/modules-load.d/w152d-cpufreq.conf"
 bash "$repo/tools/install_w152d_cpufreq_policy.sh" "$root"
+install -D -m 0755 "$repo/contrib/ophub/armbian-front-panel" "$root/usr/libexec/armbian-front-panel"
 cat > "$root/etc/unisoc_cp2log_config.txt" <<'CP2'
 wcn_cp2_log_limit_size=1M;
 wcn_cp2_file_max_num=1;

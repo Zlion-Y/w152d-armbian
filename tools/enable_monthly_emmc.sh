@@ -50,6 +50,7 @@ emmc_node=$(fdtget "$dtb" /aliases mmc0)
 [[ $(fdtget -d okay "$dtb" "$emmc_node" status) =~ ^(ok|okay)$ ]]
 
 bash "$repo/tools/install_w152d_cpufreq_policy.sh" "$root"
+install -D -m 0755 "$repo/contrib/ophub/armbian-front-panel" "$root/usr/libexec/armbian-front-panel"
 
 patch --batch --forward --fuzz=0 --no-backup-if-mismatch \
     "$installer" "$repo/contrib/ophub/w152d-emmc-install.patch"

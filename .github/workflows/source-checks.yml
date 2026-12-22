@@ -21,6 +21,7 @@ jobs:
           bash -n tools/build_ophub_hdmi_image.sh
           bash -n tools/enable_monthly_emmc.sh
           bash -n tools/install_w152d_cpufreq_policy.sh
+          sh -n contrib/ophub/armbian-front-panel
           bash -n contrib/ophub/w152d-hdmi-usb.cmd
           bash -n gpu-hdmi-driver/gcc-wrap.sh
           bash -n gpu-hdmi-driver/install.sh

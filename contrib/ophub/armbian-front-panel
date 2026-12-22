@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+
+set_led() {
+    led="/sys/class/leds/$1/brightness"
+    [ -w "$led" ] || return 0
+    printf '%s\n' "$2" >"$led"
+}
+
+gateway_reachable() {
+    interface=$1
+    carrier=$(cat "/sys/class/net/$interface/carrier" 2>/dev/null) || return 1
+    [ "$carrier" = 1 ] || return 1
+
+    for family in 4 6; do
+        gateways=$(ip -"$family" -o route show default dev "$interface" 2>/dev/null |
+            awk '$2 == "via" {print $3}')
+        for gateway in $gateways; do
+            if ping -"$family" -n -I "$interface" -c 1 -W 1 "$gateway" >/dev/null 2>&1; then
+                return 0
+            fi
+        done
+    done
+    return 1
+}
+
+set_led "$POWER_BOOT" 0
+set_led "$POWER_READY" 1
+
+previous=
+while :; do
+    if gateway_reachable "$INTERFACE" || gateway_reachable wlan0; then
+        state=up
+    else
+        state=down
+    fi
+
+    if [ "$state" != "$previous" ]; then
+        if [ "$state" = up ]; then
+            set_led "$LINK_DOWN" 0
+            set_led "$LINK_UP" 1
+        else
+            set_led "$LINK_UP" 0
+            set_led "$LINK_DOWN" 1
+        fi
+        previous=$state
+    fi
+    sleep 5
+done
