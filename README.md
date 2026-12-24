@@ -72,6 +72,10 @@ saveenv
 
 写完执行 `sudo poweroff`，拔盘后冷启动。用 `findmnt -no SOURCE,FSTYPE /` 和 `findmnt -no SOURCE,FSTYPE /boot` 核对内置盘的 ext4 根分区与 FAT32 引导分区。64 GB 样机上分别为 `/dev/mmcblk0p2` 和 `/dev/mmcblk0p1`。
 
+## 退回安卓系统
+
+参考[我的博客](https://blog.zlion.top/posts/w152d-aerial-custom-firmware/)下载晶晨线刷固件，搭配短接神器，使用V3版本以上晶晨线刷工具即可。
+
 ## 源码和组件
 
 | 路径 | 内容与来源 |
